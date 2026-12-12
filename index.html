@@ -60,7 +60,7 @@ pre{white-space:pre-wrap;word-break:break-all;background:#fff;border-radius:12px
   <section class="view on" id="intro">
     <h1>Which app design do you prefer?</h1>
     <p>We are choosing the look of the MammoCheck app. You will see the same app screen twice, side by side, in two different designs.</p>
-    <p>Just tap the one you like more. There are 14 quick questions, about 2 minutes, and no right answers. At the end you will see your winning design.</p>
+    <p>Just tap the one you like more. There are 18 quick questions, about 3 minutes, and no right answers. At the end you will see your winning design.</p>
     <label class="f" for="name">Your first name</label>
     <input type="text" id="name" autocomplete="given-name" maxlength="40" placeholder="First name">
     <button class="btn" id="go" type="button">Start</button>
@@ -110,21 +110,22 @@ pre{white-space:pre-wrap;word-break:break-all;background:#fff;border-radius:12px
 <div id="lb"><img alt="Enlarged screen"></div>
 <script>
 const VERSION = 'MCS2';
-// Internal codes only; respondents see "Design A" to "Design G".
-const DIRS = ['J', 'K', 'N', 'O', 'P', 'Q', 'G2'];
-const LABEL = { J: 'Design A', K: 'Design B', N: 'Design C', O: 'Design D', P: 'Design E', Q: 'Design F', G2: 'Design G' };
+// Internal codes only; respondents see "Design A" to "Design I".
+const DIRS = ['J', 'K', 'N', 'O', 'P', 'Q', 'G2', 'G3', 'R'];
+const LABEL = { J: 'Design A', K: 'Design B', N: 'Design C', O: 'Design D', P: 'Design E', Q: 'Design F', G2: 'Design G', G3: 'Design H', R: 'Design I' };
 const SCREENS = [['landing', 'Welcome'], ['home', 'Home'], ['calendar', 'Calendar'], ['check', 'Breast check'], ['learn', 'Learn'], ['premium', 'Premium'], ['settings', 'Settings']];
 const SNAME = Object.fromEntries(SCREENS);
 const img = (d, s) => 'images/' + d + '_' + s + '.webp';
 const $ = (id) => document.getElementById(id);
 const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
-// 14 pairs: a random relabelling of the circulant graph C7(1,2), so every design appears exactly 4 times.
-// 7 screen types x 2 = 14, so every screen type is used exactly twice.
+// 18 pairs: a random relabelling of the circulant graph C9(1,2), so every design appears exactly 4 times.
+// 18 = 7 screen types x 2 + 4 more, so every screen type is used 2 or 3 times (the 4 extra types are random).
 function buildQuestions() {
-  const v = shuffle(DIRS), pairs = [];
-  for (let i = 0; i < 7; i++) { pairs.push([v[i], v[(i + 1) % 7]]); pairs.push([v[i], v[(i + 2) % 7]]); }
-  const scr = shuffle(SCREENS.map((s) => s[0]).concat(SCREENS.map((s) => s[0])));
+  const n = DIRS.length, v = shuffle(DIRS), pairs = [];
+  for (let i = 0; i < n; i++) { pairs.push([v[i], v[(i + 1) % n]]); pairs.push([v[i], v[(i + 2) % n]]); }
+  const ids = SCREENS.map((s) => s[0]);
+  const scr = shuffle(ids.concat(ids, shuffle(ids).slice(0, pairs.length - 2 * ids.length)));
   return shuffle(pairs).map((p, i) => { const sw = Math.random() < 0.5; return { L: sw ? p[1] : p[0], R: sw ? p[0] : p[1], s: scr[i], pick: null }; });
 }
 let Q = [], cur = 0, name = '', winner = null, scores = {}, happy = null, alt = null;
