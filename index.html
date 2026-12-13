@@ -27,7 +27,7 @@ label.f{display:block;font-weight:600;margin:16px 0 6px}
 .opt{position:relative;border:0;padding:0;background:none;cursor:pointer;text-align:center;font:inherit;color:inherit}
 .opt img{display:block;width:100%;aspect-ratio:390/844;object-fit:cover;border-radius:18px;box-shadow:0 0 0 1px rgba(0,0,0,.08),0 6px 18px rgba(0,0,0,.12);background:#ddd}
 .opt span{display:block;margin-top:8px;font-weight:600}
-.opt:active img{transform:scale(.98)}
+.pair.wait{visibility:hidden}
 .zoom{position:absolute;top:8px;right:8px;width:34px;height:34px;border-radius:50%;border:0;background:rgba(255,255,255,.9);box-shadow:0 1px 4px rgba(0,0,0,.25);font-size:16px;line-height:34px;cursor:pointer}
 .nopref{background:none;border:0;color:#52525B;text-decoration:underline;font:inherit;padding:14px;width:100%;cursor:pointer}
 .back{background:none;border:0;color:#71717A;font:inherit;font-size:14px;padding:0;cursor:pointer}
@@ -60,7 +60,7 @@ pre{white-space:pre-wrap;word-break:break-all;background:#fff;border-radius:12px
   <section class="view on" id="intro">
     <h1>Which app design do you prefer?</h1>
     <p>We are choosing the look of the MammoCheck app. You will see the same app screen twice, side by side, in two different designs.</p>
-    <p>Just tap the one you like more. There are 18 quick questions, about 3 minutes, and no right answers. At the end you will see your winning design.</p>
+    <p>Just tap the one you like more. There are 30 quick questions, about 4 minutes, and no right answers. Go with your first impression. At the end you will see your winning design.</p>
     <label class="f" for="name">Your first name</label>
     <input type="text" id="name" autocomplete="given-name" maxlength="40" placeholder="First name">
     <button class="btn" id="go" type="button">Start</button>
@@ -71,11 +71,17 @@ pre{white-space:pre-wrap;word-break:break-all;background:#fff;border-radius:12px
     <div class="top"><button class="back" id="prev" type="button">Back</button><span id="count"></span></div>
     <div class="bar"><i id="prog"></i></div>
     <p class="q" id="qtext">Which do you prefer?</p>
-    <div class="pair">
+    <div class="pair" id="pair">
       <div class="opt" role="button" tabindex="0" id="L"><img alt="Design on the left" id="imgL"><button class="zoom" type="button" data-side="L" aria-label="Enlarge left">&#x2922;</button><span>Left</span></div>
       <div class="opt" role="button" tabindex="0" id="R"><img alt="Design on the right" id="imgR"><button class="zoom" type="button" data-side="R" aria-label="Enlarge right">&#x2922;</button><span>Right</span></div>
     </div>
     <button class="nopref" id="eq" type="button">No preference</button>
+  </section>
+
+  <section class="view" id="pause">
+    <h1>Halfway there</h1>
+    <p>Take a short break if you like. The next question starts in <b id="pauseCount">15</b> seconds.</p>
+    <button class="btn" id="pauseGo" type="button">Continue now</button>
   </section>
 
   <section class="view" id="result">
@@ -109,45 +115,96 @@ pre{white-space:pre-wrap;word-break:break-all;background:#fff;border-radius:12px
 </main>
 <div id="lb"><img alt="Enlarged screen"></div>
 <script>
-const VERSION = 'MCS2';
-// Internal codes only; respondents see "Design A" to "Design I".
+const VERSION = 'MCS3';
+// Internal codes only. Respondents see "Design A" to "Design I"; the letters are shuffled per person, so they carry no meaning.
 const DIRS = ['J', 'K', 'N', 'O', 'P', 'Q', 'G2', 'G3', 'R'];
-const LABEL = { J: 'Design A', K: 'Design B', N: 'Design C', O: 'Design D', P: 'Design E', Q: 'Design F', G2: 'Design G', G3: 'Design H', R: 'Design I' };
-const SCREENS = [['landing', 'Welcome'], ['home', 'Home'], ['calendar', 'Calendar'], ['check', 'Breast check'], ['learn', 'Learn'], ['premium', 'Premium'], ['settings', 'Settings']];
+let LABEL = {};
+const SCREENS = [['landing', 'Welcome'], ['onboarding', 'Getting started'], ['home', 'Home'], ['calendar', 'Calendar'], ['check', 'Breast check'], ['checkstep', 'Breast check, step 2'], ['checkdone', 'Check complete'], ['history', 'History'], ['learn', 'Learn'], ['article', 'Article'], ['reminders', 'Reminders'], ['premium', 'Premium'], ['settings', 'Settings']];
 const SNAME = Object.fromEntries(SCREENS);
+const IDS = SCREENS.map((s) => s[0]);
+const FAST_MS = 700, OFFSETS = [1, 2, 3], REPEATS = 3, REPEAT_GAP = 6, BREAK_AFTER = 15, BREAK_S = 15;
 const img = (d, s) => 'images/' + d + '_' + s + '.webp';
 const $ = (id) => document.getElementById(id);
 const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
-// 18 pairs: a random relabelling of the circulant graph C9(1,2), so every design appears exactly 4 times.
-// 18 = 7 screen types x 2 + 4 more, so every screen type is used 2 or 3 times (the 4 extra types are random).
-function buildQuestions() {
-  const n = DIRS.length, v = shuffle(DIRS), pairs = [];
-  for (let i = 0; i < n; i++) { pairs.push([v[i], v[(i + 1) % n]]); pairs.push([v[i], v[(i + 2) % n]]); }
-  const ids = SCREENS.map((s) => s[0]);
-  const scr = shuffle(ids.concat(ids, shuffle(ids).slice(0, pairs.length - 2 * ids.length)));
-  return shuffle(pairs).map((p, i) => { const sw = Math.random() < 0.5; return { L: sw ? p[1] : p[0], R: sw ? p[0] : p[1], s: scr[i], pick: null }; });
+// 27 comparisons: a random relabelling of the ring C9(1,2,3), oriented i -> i+k, so every design appears 6 times,
+// 3 times on the left and 3 times on the right. Plus 3 repeats of earlier pairs (sides swapped, another screen type)
+// to check consistency; repeats are not scored. 30 questions, 13 screen types, each used 2 or 3 times.
+function tryBuild() {
+  const n = DIRS.length, v = shuffle(DIRS), main = [];
+  for (let i = 0; i < n; i++) for (const k of OFFSETS) main.push({ id: main.length, L: v[i], R: v[(i + k) % n], rep: null });
+  const used = new Set(), reps = [];
+  for (const m of shuffle(main)) {
+    if (reps.length === REPEATS) break;
+    if (used.has(m.L) || used.has(m.R)) continue;
+    used.add(m.L); used.add(m.R);
+    reps.push({ id: main.length + reps.length, L: m.R, R: m.L, rep: m.id });
+  }
+  const items = main.concat(reps);
+  const pool = shuffle(IDS.concat(IDS, shuffle(IDS).slice(0, items.length - 2 * IDS.length)));
+  items.forEach((it, i) => (it.s = pool[i]));
+  for (const r of reps) if (r.s === items[r.rep].s) return null;
+  const seq = [], pos = {}; let left = items.slice();
+  while (left.length) {
+    const k = seq.length, a = seq[k - 1], b = seq[k - 2];
+    const ok = left.filter((it) => {
+      if (a && a.s === it.s) return false;
+      if (a && b && [it.L, it.R].some((d) => (a.L === d || a.R === d) && (b.L === d || b.R === d))) return false;
+      if (it.rep !== null && !(pos[it.rep] !== undefined && k - pos[it.rep] >= REPEAT_GAP)) return false;
+      return true;
+    });
+    if (!ok.length) return null;
+    const it = ok[Math.floor(Math.random() * ok.length)];
+    pos[it.id] = k; seq.push(it); left = left.filter((x) => x !== it);
+  }
+  return seq.map((it) => ({ id: it.id, L: it.L, R: it.R, s: it.s, rep: it.rep, pick: null, ms: null }));
 }
-let Q = [], cur = 0, name = '', winner = null, scores = {}, happy = null, alt = null;
+function buildQuestions() { for (;;) { const q = tryBuild(); if (q) return q; } }
+
+let Q = [], cur = 0, name = '', winner = null, scores = {}, happy = null, alt = null, shownAt = 0, ready = false, breakDone = false, breakTimer = null;
+const cache = {};
+function preload(src) { if (!cache[src]) { const i = new Image(); i.src = src; cache[src] = i.decode().catch(() => {}); } return cache[src]; }
 
 $('go').onclick = () => {
-  name = $('name').value.trim().replace(/[|,:;\n\r]/g, ' ').slice(0, 40) || 'Anonymous';
-  Q = buildQuestions(); cur = 0; show('quiz'); renderQ();
-  Q.forEach((q) => { new Image().src = img(q.L, q.s); new Image().src = img(q.R, q.s); });
+  name = $('name').value.trim().replace(/[|,:;/\n\r]/g, ' ').slice(0, 40) || 'Anonymous';
+  const letters = shuffle('ABCDEFGHI'.split(''));
+  LABEL = Object.fromEntries(DIRS.map((d, i) => [d, 'Design ' + letters[i]]));
+  Q = buildQuestions(); cur = 0; breakDone = false;
+  Q.forEach((q) => { preload(img(q.L, q.s)); preload(img(q.R, q.s)); });
+  show('quiz'); renderQ();
 };
 function show(id) { document.querySelectorAll('main > .view').forEach((v) => v.classList.toggle('on', v.id === id)); window.scrollTo(0, 0); }
+// Both images are decoded first, then shown together; the response time starts when they appear.
 function renderQ() {
-  const q = Q[cur];
+  const q = Q[cur], n = cur;
+  ready = false; $('pair').classList.add('wait');
   $('count').textContent = 'Question ' + (cur + 1) + ' of ' + Q.length;
   $('prog').style.width = (cur / Q.length * 100) + '%';
   $('qtext').textContent = SNAME[q.s] + ' screen: which do you prefer?';
-  $('imgL').src = img(q.L, q.s); $('imgR').src = img(q.R, q.s);
   $('prev').style.visibility = cur ? 'visible' : 'hidden';
+  Promise.all([preload(img(q.L, q.s)), preload(img(q.R, q.s))]).then(() => {
+    if (n !== cur) return;
+    $('imgL').src = img(q.L, q.s); $('imgR').src = img(q.R, q.s);
+    return Promise.all([$('imgL').decode(), $('imgR').decode()]).catch(() => {}).then(() => {
+      if (n !== cur) return;
+      requestAnimationFrame(() => { $('pair').classList.remove('wait'); shownAt = performance.now(); ready = true; });
+    });
+  });
 }
 function answer(p) {
-  Q[cur].pick = p;
-  if (++cur < Q.length) renderQ(); else finish();
+  if (!ready) return;
+  Q[cur].pick = p; Q[cur].ms = Math.round(performance.now() - shownAt);
+  cur++;
+  if (cur === BREAK_AFTER && !breakDone) return startBreak();
+  if (cur < Q.length) renderQ(); else finish();
 }
+function startBreak() {
+  breakDone = true; let left = BREAK_S; show('pause');
+  const tick = () => { $('pauseCount').textContent = left; if (left-- <= 0) endBreak(); };
+  tick(); breakTimer = setInterval(tick, 1000);
+}
+function endBreak() { clearInterval(breakTimer); show('quiz'); renderQ(); }
+$('pauseGo').onclick = endBreak;
 $('L').onclick = (e) => { if (!e.target.classList.contains('zoom')) answer('L'); };
 $('R').onclick = (e) => { if (!e.target.classList.contains('zoom')) answer('R'); };
 $('L').onkeydown = (e) => { if (e.key === 'Enter') answer('L'); };
@@ -158,31 +215,40 @@ document.querySelectorAll('.zoom').forEach((b) => b.onclick = (e) => { e.stopPro
 function zoom(src) { $('lb').querySelector('img').src = src; $('lb').classList.add('on'); }
 $('lb').onclick = () => $('lb').classList.remove('on');
 
-// Winner: most points (win 1, no preference 0.5 each). Tie: head to head points among the tied designs, then random.
+const mainQ = () => Q.filter((q) => q.rep === null);
+const chosen = (q) => (q.pick === '=' ? '=' : q.pick === 'L' ? q.L : q.R);
+// Winner: most points over the 27 scored comparisons (win 1, no preference 0.5 each). Tie: head to head points among the tied designs, then random.
 function computeWinner() {
   scores = Object.fromEntries(DIRS.map((d) => [d, 0]));
   const add = (q, sc, set) => {
     if (set && !(set.has(q.L) && set.has(q.R))) return;
-    if (q.pick === '=') { sc[q.L] += 0.5; sc[q.R] += 0.5; } else sc[q.pick === 'L' ? q.L : q.R] += 1;
+    if (q.pick === '=') { sc[q.L] += 0.5; sc[q.R] += 0.5; } else sc[chosen(q)] += 1;
   };
-  Q.forEach((q) => add(q, scores));
+  mainQ().forEach((q) => add(q, scores));
   const top = Math.max(...DIRS.map((d) => scores[d]));
   let tied = DIRS.filter((d) => scores[d] === top);
   if (tied.length > 1) {
     const set = new Set(tied), h = Object.fromEntries(tied.map((d) => [d, 0]));
-    Q.forEach((q) => add(q, h, set));
+    mainQ().forEach((q) => add(q, h, set));
     const hm = Math.max(...tied.map((d) => h[d]));
     tied = tied.filter((d) => h[d] === hm);
   }
   return tied[Math.floor(Math.random() * tied.length)];
 }
+function consistency() {
+  const reps = Q.filter((q) => q.rep !== null);
+  const agree = reps.filter((r) => chosen(r) === chosen(Q.find((q) => q.id === r.rep))).length;
+  return agree + '/' + reps.length;
+}
+const perDesign = OFFSETS.length * 2;
 function finish() {
   winner = computeWinner(); happy = null; alt = null;
+  $('prog').style.width = '100%';
   $('winTitle').textContent = 'Your winning design: ' + LABEL[winner];
-  $('winSub').textContent = 'It won ' + fmt(scores[winner]) + ' of its 4 comparisons. Here are all its screens.';
+  $('winSub').textContent = 'It won ' + fmt(scores[winner]) + ' of its ' + perDesign + ' comparisons. Here are all its screens.';
   $('gallery').innerHTML = SCREENS.map(([s, n]) => '<figure><img loading="lazy" src="' + img(winner, s) + '" alt="' + LABEL[winner] + ', ' + n + '"><figcaption>' + n + '</figcaption></figure>').join('');
   const others = DIRS.filter((d) => d !== winner).sort((a, b) => scores[b] - scores[a] || LABEL[a].localeCompare(LABEL[b]));
-  $('others').innerHTML = others.map((d) => '<div class="card"><h3>' + LABEL[d] + ' <small>' + fmt(scores[d]) + ' of 4 wins</small></h3><div class="thumbs">' +
+  $('others').innerHTML = others.map((d) => '<div class="card"><h3>' + LABEL[d] + ' <small>' + fmt(scores[d]) + ' of ' + perDesign + ' wins</small></h3><div class="thumbs">' +
     SCREENS.map(([s, n]) => '<img loading="lazy" src="' + img(d, s) + '" alt="' + LABEL[d] + ', ' + n + '">').join('') + '</div></div>').join('');
   $('others').querySelectorAll('img').forEach((i) => i.onclick = () => zoom(i.src));
   $('picks').innerHTML = others.map((d) => '<button class="pick" type="button" data-d="' + d + '"><img loading="lazy" src="' + img(d, 'home') + '" alt=""><span>' + LABEL[d] + '</span></button>').join('');
@@ -195,15 +261,18 @@ const fmt = (n) => (n % 1 ? String(n).replace('.5', ' and a half') : String(n));
 $('yes').onclick = () => { happy = 'Y'; alt = null; $('yes').classList.add('sel'); $('no').classList.remove('sel'); $('noBox').classList.remove('on'); update(); };
 $('no').onclick = () => { happy = 'N'; $('no').classList.add('sel'); $('yes').classList.remove('sel'); $('noBox').classList.add('on'); update(); };
 $('why').oninput = () => update();
+// Each answer: screen/left code/right code/pick (L, R or E for no preference)/milliseconds, plus /r on a repeat question.
 function answerString() {
-  const picks = Q.map((q) => q.s + ':' + (q.pick === '=' ? q.L + '=' + q.R : q.pick === 'L' ? q.L + '>' + q.R : q.R + '>' + q.L)).join(',');
+  const items = Q.map((q) => [q.s, q.L, q.R, q.pick === '=' ? 'E' : q.pick, q.ms].join('/') + (q.rep !== null ? '/r' : '')).join(',');
+  const fast = Q.filter((q) => q.ms < FAST_MS).length;
+  const map = DIRS.map((d) => LABEL[d].slice(-1) + '=' + d).sort().join('.');
   const why = $('why').value.replace(/[|\n\r]/g, ' ').trim();
-  return [VERSION, name, picks, 'win:' + winner, 'happy:' + happy, 'alt:' + (happy === 'N' && alt ? alt : '-'), 'note:' + (happy === 'N' ? why : '')].join('|');
+  return [VERSION, name, items, 'win:' + winner, 'happy:' + happy, 'alt:' + (happy === 'N' && alt ? alt : '-'), 'cons:' + consistency(), 'fast:' + fast, 'map:' + map, 'note:' + (happy === 'N' ? why : '')].join('|');
 }
 function update() {
-  const ready = happy === 'Y' || (happy === 'N' && alt);
-  $('shareBox').classList.toggle('on', !!ready);
-  if (!ready) return;
+  const ok = happy === 'Y' || (happy === 'N' && alt);
+  $('shareBox').classList.toggle('on', !!ok);
+  if (!ok) return;
   const s = answerString();
   $('raw').textContent = s;
   $('wa').href = 'https://wa.me/?text=' + encodeURIComponent('My MammoCheck design survey answers:\n' + s);
