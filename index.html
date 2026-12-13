@@ -29,7 +29,12 @@ label.f{display:block;font-weight:600;margin:16px 0 6px}
 .opt span{display:block;margin-top:8px;font-weight:600}
 .pair.wait{visibility:hidden}
 .zoom{position:absolute;top:8px;right:8px;width:34px;height:34px;border-radius:50%;border:0;background:rgba(255,255,255,.9);box-shadow:0 1px 4px rgba(0,0,0,.25);font-size:16px;line-height:34px;cursor:pointer}
-.nopref{background:none;border:0;color:#52525B;text-decoration:underline;font:inherit;padding:14px;width:100%;cursor:pointer}
+.nopref{display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;margin:18px 0 0;padding:0 16px;border:1.5px solid #A1A1AA;border-radius:14px;background:#E4E4E7;color:#18181B;font:inherit;font-size:16px;font-weight:600;line-height:1;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.nopref:hover{background:#D9D9DE;border-color:#8E8E96}
+.nopref:active{background:#CDCDD3}
+.nopref:focus-visible,.opt:focus-visible{outline:3px solid #18181B;outline-offset:3px}
+.opt:focus-visible{border-radius:18px}
+details.rest{margin:8px 0}details.rest>summary{cursor:pointer;font-weight:600;padding:12px 0}
 .back{background:none;border:0;color:#71717A;font:inherit;font-size:14px;padding:0;cursor:pointer}
 .gallery{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 12px;-webkit-overflow-scrolling:touch}
 .gallery figure{margin:0;flex:0 0 72%;scroll-snap-align:center}
@@ -60,7 +65,7 @@ pre{white-space:pre-wrap;word-break:break-all;background:#fff;border-radius:12px
   <section class="view on" id="intro">
     <h1>Which app design do you prefer?</h1>
     <p>We are choosing the look of the MammoCheck app. You will see the same app screen twice, side by side, in two different looks.</p>
-    <p>Just tap the one you like more. There are 48 quick questions, about 7 minutes, with two short breaks, and no right answers. Go with your first impression. At the end you will see your winning design.</p>
+    <p>Just tap the one you like more. There are 45 quick questions, about 6 minutes, with two short breaks, and no right answers. Go with your first impression. At the end you will see your winning design.</p>
     <label class="f" for="name">Your first name</label>
     <input type="text" id="name" autocomplete="given-name" maxlength="40" placeholder="First name">
     <button class="btn" id="go" type="button">Start</button>
@@ -80,7 +85,7 @@ pre{white-space:pre-wrap;word-break:break-all;background:#fff;border-radius:12px
 
   <section class="view" id="pause">
     <h1>Time for a short break</h1>
-    <p>You have answered <b id="pauseDone">15</b> questions, <b id="pauseLeft">33</b> to go. Take a short break if you like. The next question starts in <b id="pauseCount">15</b> seconds.</p>
+    <p>You have answered <b id="pauseDone">15</b> questions, <b id="pauseLeft">30</b> to go. Take a short break if you like. The next question starts in <b id="pauseCount">15</b> seconds.</p>
     <button class="btn" id="pauseGo" type="button">Continue now</button>
   </section>
 
@@ -92,8 +97,9 @@ pre{white-space:pre-wrap;word-break:break-all;background:#fff;border-radius:12px
     <div class="gallery" id="gallery"></div>
     <p class="note">Swipe to see every screen.</p>
 
-    <h2>The other designs</h2>
-    <div id="others"></div>
+    <h2>Your second and third</h2>
+    <div id="next"></div>
+    <details class="rest"><summary id="restSum">All other designs</summary><div id="others"></div></details>
 
     <h2>Are you happy with your result?</h2>
     <div class="yn"><button class="btn sec" id="yes" type="button">Yes</button><button class="btn sec" id="no" type="button">No</button></div>
@@ -116,10 +122,10 @@ pre{white-space:pre-wrap;word-break:break-all;background:#fff;border-radius:12px
 </main>
 <div id="lb"><img alt="Enlarged screen"></div>
 <script>
-const VERSION = 'MCS4';
-// Internal codes only. 9 designs, each in a night and a light version (code + L), 18 variants.
-// Respondents see "Design A" to "Design I" plus night or light; the letters are shuffled per person.
-const DESIGNS = ['J', 'K', 'N', 'O', 'P', 'Q', 'G2', 'G3', 'R'];
+const VERSION = 'MCS5';
+// Internal codes only. 17 designs, each in a night and a light version (code + L), 34 variants.
+// Respondents see "Design A" to "Design Q" plus night or light; the letters are shuffled per person.
+const DESIGNS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'I', 'J', 'K', 'N', 'O', 'P', 'Q', 'G2', 'G3', 'R'];
 const DIRS = DESIGNS.concat(DESIGNS.map((d) => d + 'L'));
 const designOf = (v) => (v.endsWith('L') ? v.slice(0, -1) : v);
 const isLight = (v) => v.endsWith('L');
@@ -128,20 +134,21 @@ const vname = (v) => 'Design ' + LETTER[designOf(v)] + ', ' + (isLight(v) ? 'lig
 const SCREENS = [['landing', 'Welcome'], ['onboarding', 'Getting started'], ['home', 'Home'], ['cycle', 'Cycle'], ['calendar', 'Calendar'], ['check', 'Breast check'], ['checkstep', 'Breast check, step 2'], ['checkdone', 'Check complete'], ['history', 'History'], ['learn', 'Learn'], ['article', 'Article'], ['reminders', 'Reminders'], ['premium', 'Premium'], ['settings', 'Settings']];
 const SNAME = Object.fromEntries(SCREENS);
 const IDS = SCREENS.map((s) => s[0]);
-const FAST_MS = 700, OFFSETS = [1, 2], REPEATS = 3, REPEAT_GAP = 6, BREAK_EVERY = 15, BREAK_S = 15;
+const FAST_MS = 700, OFFSETS = [1], MODE_N = 8, REPEATS = 3, REPEAT_GAP = 6, BREAK_EVERY = 15, BREAK_S = 15;
 const img = (d, s) => 'images/' + d + '_' + s + '.webp';
 const $ = (id) => document.getElementById(id);
 const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
-// 36 tournament pairs: the 18 variants on a random ring, oriented i -> i+1 and i -> i+2, so every variant appears
-// 4 times, twice on each side. 9 mode questions: each design night against light on one screen, night on the left
-// in 4 or 5 of them. 3 repeats of tournament pairs (sides swapped, another screen) for consistency.
-// Only the tournament is scored; the mode block is scored separately. 48 questions, 14 screen types, each 3 or 4 times.
+// 34 tournament pairs: the 34 variants on a random ring, oriented i -> i+1, so every variant appears twice, once on
+// each side (3 times each would need 51 pairs and 62 questions). 8 mode questions: 8 of the 17 designs, drawn at random,
+// night against light on one screen, night on the left in 4 of them. 3 repeats of tournament pairs (sides swapped,
+// another screen) for consistency. Only the tournament is scored; the mode block is scored separately.
+// 45 questions, 14 screen types, each 3 or 4 times.
 function tryBuild() {
   const n = DIRS.length, v = shuffle(DIRS), main = [];
   for (let i = 0; i < n; i++) for (const k of OFFSETS) main.push({ id: main.length, L: v[i], R: v[(i + k) % n], kind: 't', rep: null });
-  const nightLeft = new Set(shuffle(DESIGNS).slice(0, Math.random() < 0.5 ? 4 : 5));
-  const mode = shuffle(DESIGNS).map((d, i) => ({ id: 100 + i, L: nightLeft.has(d) ? d : d + 'L', R: nightLeft.has(d) ? d + 'L' : d, kind: 'm', rep: null }));
+  const sample = shuffle(DESIGNS).slice(0, MODE_N), nightLeft = new Set(shuffle(sample).slice(0, MODE_N / 2));
+  const mode = sample.map((d, i) => ({ id: 100 + i, L: nightLeft.has(d) ? d : d + 'L', R: nightLeft.has(d) ? d + 'L' : d, kind: 'm', rep: null }));
   const used = new Set(), reps = [];
   for (const m of shuffle(main)) {
     if (reps.length === REPEATS) break;
@@ -177,7 +184,7 @@ function preload(src) { if (!cache[src]) { const i = new Image(); i.src = src; c
 
 $('go').onclick = () => {
   name = $('name').value.trim().replace(/[|,:;/\n\r]/g, ' ').slice(0, 40) || 'Anonymous';
-  const letters = shuffle('ABCDEFGHI'.split(''));
+  const letters = shuffle('ABCDEFGHIJKLMNOPQ'.split(''));
   LETTER = Object.fromEntries(DESIGNS.map((d, i) => [d, letters[i]]));
   Q = buildQuestions(); cur = 0; breaksDone = new Set();
   Q.forEach((q) => { preload(img(q.L, q.s)); preload(img(q.R, q.s)); });
@@ -218,8 +225,8 @@ function endBreak() { clearInterval(breakTimer); show('quiz'); renderQ(); }
 $('pauseGo').onclick = endBreak;
 $('L').onclick = (e) => { if (!e.target.classList.contains('zoom')) answer('L'); };
 $('R').onclick = (e) => { if (!e.target.classList.contains('zoom')) answer('R'); };
-$('L').onkeydown = (e) => { if (e.key === 'Enter') answer('L'); };
-$('R').onkeydown = (e) => { if (e.key === 'Enter') answer('R'); };
+$('L').onkeydown = (e) => { if (e.target.id === 'L' && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); answer('L'); } };
+$('R').onkeydown = (e) => { if (e.target.id === 'R' && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); answer('R'); } };
 $('eq').onclick = () => answer('=');
 $('prev').onclick = () => { if (cur > 0) { cur--; renderQ(); } };
 document.querySelectorAll('.zoom').forEach((b) => b.onclick = (e) => { e.stopPropagation(); zoom($('img' + b.dataset.side).src); });
@@ -228,7 +235,7 @@ $('lb').onclick = () => $('lb').classList.remove('on');
 
 const tourQ = () => Q.filter((q) => q.kind === 't');
 const chosen = (q) => (q.pick === '=' ? '=' : q.pick === 'L' ? q.L : q.R);
-// Winner: most points over the 36 tournament pairs (win 1, no preference 0.5 each). Tie: head to head points among the tied variants, then random.
+// Winner: most points over the 34 tournament pairs (win 1, no preference 0.5 each). Tie: head to head points among the tied variants, then random.
 function computeWinner() {
   scores = Object.fromEntries(DIRS.map((d) => [d, 0]));
   const add = (q, sc, set) => {
@@ -272,9 +279,14 @@ function finish() {
   $('lean').textContent = leanText();
   $('gallery').innerHTML = SCREENS.map(([s, n]) => '<figure><img loading="lazy" src="' + img(winner, s) + '" alt="' + vname(winner) + ', ' + n + '"><figcaption>' + n + '</figcaption></figure>').join('');
   const others = DIRS.filter((d) => d !== winner).sort((a, b) => scores[b] - scores[a] || vname(a).localeCompare(vname(b)));
-  $('others').innerHTML = others.map((d) => '<div class="card"><h3>' + vname(d) + ' <small>' + fmt(scores[d]) + ' of ' + perVariant + ' wins</small></h3><div class="thumbs">' +
-    SCREENS.map(([s, n]) => '<img loading="lazy" src="' + img(d, s) + '" alt="' + vname(d) + ', ' + n + '">').join('') + '</div></div>').join('');
-  $('others').querySelectorAll('img').forEach((i) => i.onclick = () => zoom(i.src));
+  const card = (d) => '<div class="card"><h3>' + vname(d) + ' <small>' + fmt(scores[d]) + ' of ' + perVariant + ' wins</small></h3><div class="thumbs">' +
+    SCREENS.map(([s, n]) => '<img loading="lazy" src="' + img(d, s) + '" alt="' + vname(d) + ', ' + n + '">').join('') + '</div></div>';
+  // top 3: the winner above, then the next two by score; the rest stay collapsed until opened
+  $('next').innerHTML = others.slice(0, 2).map(card).join('');
+  $('others').innerHTML = others.slice(2).map(card).join('');
+  $('restSum').textContent = 'All other designs (' + (others.length - 2) + ')';
+  $('result').querySelector('details.rest').open = false;
+  ['next', 'others'].forEach((id) => $(id).querySelectorAll('img').forEach((i) => i.onclick = () => zoom(i.src)));
   $('picks').innerHTML = others.slice().sort((a, b) => vname(a).localeCompare(vname(b))).map((d) => '<button class="pick" type="button" data-d="' + d + '"><img loading="lazy" src="' + img(d, 'home') + '" alt=""><span>' + vname(d).replace('Design ', '') + '</span></button>').join('');
   $('picks').querySelectorAll('.pick').forEach((b) => b.onclick = () => { alt = b.dataset.d; $('picks').querySelectorAll('.pick').forEach((x) => x.classList.toggle('sel', x === b)); update(); });
   ['yes', 'no'].forEach((id) => $(id).classList.remove('sel'));
