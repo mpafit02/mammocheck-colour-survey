@@ -70,7 +70,7 @@ main.wide{max-width:560px}
 .cell:focus-visible{outline:3px solid #18181B;outline-offset:3px}
 .cell .all{background:none;border:0;color:#3F3F46;text-decoration:underline;font:inherit;font-size:14px;padding:4px 4px 0;cursor:pointer}
 /* phones: screens fill the column, the page scrolls and the buttons stay pinned at the bottom */
-@media (max-width:899px){.grid{margin:0 -8px;gap:8px}.cell{padding:4px 4px 5px}.actions{position:sticky;bottom:0;z-index:5;margin:10px -16px 0;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:#F4F4F5;box-shadow:0 -1px 0 rgba(0,0,0,.08)}}
+@media (max-width:899px){.grid{margin:0 -8px;gap:8px}.cell{padding:4px 4px 5px}main.wide{padding-bottom:0}#grid .cell img{width:auto;max-width:100%;height:calc((100svh - 206px) / 2);min-height:150px}#grid .cell .mark{position:absolute;left:10px;right:10px;bottom:10px;margin:0}#grid.grid{margin-top:8px}.actions{position:sticky;bottom:0;z-index:5;margin:10px -16px 0;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:#F4F4F5;box-shadow:0 -1px 0 rgba(0,0,0,.08)}}
 @media (min-width:900px){#fgrid .cell img{width:auto;max-width:100%;height:min(calc(100svh - 300px),640px)}}
 .hint{font-weight:600;color:#18181B;margin:10px 0 0;min-height:22px;text-align:center}
 .actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
@@ -289,6 +289,7 @@ function renderQ() {
   $('prog').style.width = (cur / TOTAL() * 100) + '%';
   $('prev').style.visibility = cur ? 'visible' : 'hidden';
   $('setBox').style.display = isSet ? '' : 'none'; $('pairBox').style.display = isSet ? 'none' : '';
+  $('qtext').style.display = isSet ? 'none' : ''; // sets: no question line, so four screens fit without scrolling (the hint line guides)
   $('qtext').textContent = SNAME[q.s] + ' screen: ' + (isSet ? 'which do you like most, and which least?' : 'which do you prefer?');
   const box = isSet ? $('grid') : $('pair'); box.classList.add('wait');
   Promise.all(q.V.map((v) => preload(img(v, q.s)))).then(() => {
