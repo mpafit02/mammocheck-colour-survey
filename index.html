@@ -27,7 +27,7 @@ label.f{display:block;font-weight:600;margin:16px 0 6px}
 .opt{position:relative;border:0;padding:0;background:none;cursor:pointer;text-align:center;font:inherit;color:inherit}
 .opt img{display:block;width:100%;aspect-ratio:390/844;object-fit:cover;border-radius:18px;box-shadow:0 0 0 1px rgba(0,0,0,.08),0 6px 18px rgba(0,0,0,.12);background:#ddd}
 .opt span{display:block;margin-top:8px;font-weight:600}
-.pair.wait{visibility:hidden}
+.pair.wait,.grid.wait{visibility:hidden}
 .zoom{position:absolute;top:8px;right:8px;width:34px;height:34px;border-radius:50%;border:0;background:rgba(255,255,255,.9);box-shadow:0 1px 4px rgba(0,0,0,.25);font-size:16px;line-height:34px;cursor:pointer}
 .nopref{display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;margin:18px 0 0;padding:0 16px;border:1.5px solid #A1A1AA;border-radius:14px;background:#E4E4E7;color:#18181B;font:inherit;font-size:16px;font-weight:600;line-height:1;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .nopref:hover{background:#D9D9DE;border-color:#8E8E96}
@@ -58,14 +58,46 @@ details.rest{margin:8px 0}details.rest>summary{cursor:pointer;font-weight:600;pa
 #lb{position:fixed;inset:0;background:rgba(0,0,0,.88);display:none;align-items:center;justify-content:center;z-index:9;padding:16px}
 #lb.on{display:flex}#lb img{max-width:100%;max-height:100%;border-radius:20px}
 pre{white-space:pre-wrap;word-break:break-all;background:#fff;border-radius:12px;padding:12px;font-size:12px;box-shadow:0 0 0 1px #E4E4E7}
+main.wide{max-width:560px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 10px}
+.cell{position:relative;border-radius:18px;padding:6px 6px 6px;background:#fff;box-shadow:0 0 0 1.5px #E4E4E7;cursor:pointer;text-align:center;outline:none;-webkit-tap-highlight-color:transparent}
+.cell img{display:block;height:min(calc((100svh - 400px) / 2),377px);min-height:150px;max-width:100%;aspect-ratio:390/844;width:auto;margin:0 auto;object-fit:cover;border-radius:14px;box-shadow:0 0 0 1px rgba(0,0,0,.08);background:#ddd}
+.cell .zoom{top:12px;right:12px;width:30px;height:30px;line-height:30px;font-size:14px}
+.cell .mark{display:block;height:24px;margin-top:5px;font-size:14px;font-weight:600;line-height:24px;border-radius:999px;color:#71717A}
+.cell.best{box-shadow:0 0 0 3px #18181B}.cell.best .mark{background:#18181B;color:#fff}
+.cell.worst{box-shadow:0 0 0 3px #A1A1AA}.cell.worst .mark{background:#fff;color:#18181B;box-shadow:inset 0 0 0 1.5px #71717A}
+.cell.sel{box-shadow:0 0 0 3px #18181B}.cell.sel .mark{background:#18181B;color:#fff}
+.cell:focus-visible{outline:3px solid #18181B;outline-offset:3px}
+.cell .all{background:none;border:0;color:#3F3F46;text-decoration:underline;font:inherit;font-size:14px;padding:4px 4px 0;cursor:pointer}
+#fgrid .cell img{height:min(calc((100svh - 420px) / 2),377px)}
+@media (min-width:900px){#fgrid .cell img{height:min(calc(100svh - 330px),560px)}}
+.hint{font-weight:600;color:#18181B;margin:10px 0 0;min-height:22px;text-align:center}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.actions .nopref,.actions .btn{margin:0;min-height:48px}
+#next[disabled]{opacity:.35}
+.pairWrap{max-width:560px;margin:0 auto}
+#galBox{position:fixed;inset:0;background:rgba(0,0,0,.9);display:none;flex-direction:column;z-index:8;padding:16px 0}
+#galBox.on{display:flex}
+#galBox .gallery{flex:1;align-items:center}
+#galBox .gallery figure{flex:0 0 62%}
+#galBox .gallery figcaption{color:#E4E4E7}
+#galBox .bar2{display:flex;justify-content:space-between;align-items:center;color:#fff;padding:0 16px 8px}
+#galBox button{background:#fff;border:0;border-radius:999px;padding:8px 16px;font:inherit;font-weight:600;cursor:pointer}
+@media (min-width:900px){
+main.wide{max-width:1120px}
+.grid{grid-template-columns:repeat(4,1fr)}
+.cell img{height:min(calc(100svh - 300px),560px)}
+.actions{max-width:560px;margin:12px auto 0}
+#galBox .gallery figure{flex:0 0 22%}
+}
 </style>
 </head>
 <body>
-<main>
+<main id="main">
   <section class="view on" id="intro">
     <h1>Which app design do you prefer?</h1>
-    <p>We are choosing the look of the MammoCheck app. You will see the same app screen twice, side by side, in two different looks.</p>
-    <p>Just tap the one you like more. There are 45 quick questions, about 6 minutes, with two short breaks, and no right answers. Go with your first impression. At the end you will see your winning design.</p>
+    <p>We are choosing the look of the MammoCheck app. Most questions show the same app screen in four different looks. Tap the one you like most, then the one you like least, then Next. A few questions show just two looks: tap the one you like more.</p>
+    <p>There are 37 questions, about 8 minutes, with two short breaks, and no right answers. Go with your first impression. At the end you pick your favourite from your top four.</p>
     <label class="f" for="name">Your first name</label>
     <input type="text" id="name" autocomplete="given-name" maxlength="40" placeholder="First name">
     <button class="btn" id="go" type="button">Start</button>
@@ -76,29 +108,45 @@ pre{white-space:pre-wrap;word-break:break-all;background:#fff;border-radius:12px
     <div class="top"><button class="back" id="prev" type="button">Back</button><span id="count"></span></div>
     <div class="bar"><i id="prog"></i></div>
     <p class="q" id="qtext">Which do you prefer?</p>
-    <div class="pair" id="pair">
-      <div class="opt" role="button" tabindex="0" id="L"><img alt="Design on the left" id="imgL"><button class="zoom" type="button" data-side="L" aria-label="Enlarge left">&#x2922;</button><span>Left</span></div>
-      <div class="opt" role="button" tabindex="0" id="R"><img alt="Design on the right" id="imgR"><button class="zoom" type="button" data-side="R" aria-label="Enlarge right">&#x2922;</button><span>Right</span></div>
+    <div id="setBox">
+      <div class="grid wait" id="grid"></div>
+      <p class="hint" id="hint" aria-live="polite"></p>
+      <div class="actions"><button class="nopref" id="eq4" type="button">No preference</button><button class="btn" id="next" type="button" disabled>Next</button></div>
     </div>
-    <button class="nopref" id="eq" type="button">No preference</button>
+    <div id="pairBox" class="pairWrap">
+      <div class="pair" id="pair">
+        <div class="opt" role="button" tabindex="0" id="L"><img alt="Design on the left" id="imgL"><button class="zoom" type="button" data-side="L" aria-label="Enlarge left">&#x2922;</button><span>Left</span></div>
+        <div class="opt" role="button" tabindex="0" id="R"><img alt="Design on the right" id="imgR"><button class="zoom" type="button" data-side="R" aria-label="Enlarge right">&#x2922;</button><span>Right</span></div>
+      </div>
+      <button class="nopref" id="eq" type="button">No preference</button>
+    </div>
   </section>
 
   <section class="view" id="pause">
     <h1>Time for a short break</h1>
-    <p>You have answered <b id="pauseDone">15</b> questions, <b id="pauseLeft">30</b> to go. Take a short break if you like. The next question starts in <b id="pauseCount">15</b> seconds.</p>
+    <p>You have answered <b id="pauseDone">15</b> questions, <b id="pauseLeft">22</b> to go. Take a short break if you like. The next question starts in <b id="pauseCount">15</b> seconds.</p>
     <button class="btn" id="pauseGo" type="button">Continue now</button>
+  </section>
+
+  <section class="view" id="final">
+    <div class="top"><span></span><span id="fcount"></span></div>
+    <div class="bar"><i id="fprog"></i></div>
+    <h1 style="font-size:22px;margin:4px 0 6px">Your top four</h1>
+    <p class="q">Which one would you choose for the app? Tap one, then Choose.</p>
+    <div class="grid" id="fgrid"></div>
+    <div class="actions" style="grid-template-columns:1fr"><button class="btn" id="choose" type="button" disabled>Choose this design</button></div>
   </section>
 
   <section class="view" id="result">
     <span class="badge">Your result</span>
-    <h1 id="winTitle">Your winning design</h1>
+    <h1 id="winTitle">Your design</h1>
     <p id="winSub"></p>
     <p id="lean" class="note"></p>
     <div class="gallery" id="gallery"></div>
     <p class="note">Swipe to see every screen.</p>
 
-    <h2>Your second and third</h2>
-    <div id="next"></div>
+    <h2>Your other finalists</h2>
+    <div id="next3"></div>
     <details class="rest"><summary id="restSum">All other designs</summary><div id="others"></div></details>
 
     <h2>Are you happy with your result?</h2>
@@ -121,8 +169,9 @@ pre{white-space:pre-wrap;word-break:break-all;background:#fff;border-radius:12px
   </section>
 </main>
 <div id="lb"><img alt="Enlarged screen"></div>
+<div id="galBox" role="dialog" aria-label="All screens"><div class="bar2"><b id="galTitle"></b><button type="button" id="galClose">Close</button></div><div class="gallery" id="galList"></div></div>
 <script>
-const VERSION = 'MCS5';
+const VERSION = 'MCS6';
 // Internal codes only. 17 designs, each in a night and a light version (code + L), 34 variants.
 // Respondents see "Design A" to "Design Q" plus night or light; the letters are shuffled per person.
 const DESIGNS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'I', 'J', 'K', 'N', 'O', 'P', 'Q', 'G2', 'G3', 'R'];
@@ -134,51 +183,85 @@ const vname = (v) => 'Design ' + LETTER[designOf(v)] + ', ' + (isLight(v) ? 'lig
 const SCREENS = [['landing', 'Welcome'], ['onboarding', 'Getting started'], ['home', 'Home'], ['cycle', 'Cycle'], ['calendar', 'Calendar'], ['check', 'Breast check'], ['checkstep', 'Breast check, step 2'], ['checkdone', 'Check complete'], ['history', 'History'], ['learn', 'Learn'], ['article', 'Article'], ['reminders', 'Reminders'], ['premium', 'Premium'], ['settings', 'Settings']];
 const SNAME = Object.fromEntries(SCREENS);
 const IDS = SCREENS.map((s) => s[0]);
-const FAST_MS = 700, OFFSETS = [1], MODE_N = 8, REPEATS = 3, REPEAT_GAP = 6, BREAK_EVERY = 15, BREAK_S = 15;
+const FAST_MS = 700, SETS = 26, PER = 3, MODE_N = 8, REPEATS = 2, REPEAT_GAP = 6, BREAK_EVERY = 15, BREAK_S = 15;
 const img = (d, s) => 'images/' + d + '_' + s + '.webp';
 const $ = (id) => document.getElementById(id);
 const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const pairKey = (a, b) => (a < b ? a + '|' + b : b + '|' + a);
+const PERMS = (() => { const out = []; const go = (p, rest) => { if (!rest.length) out.push(p); rest.forEach((x, i) => go(p.concat(x), rest.filter((_, j) => j !== i))); }; go([], [0, 1, 2, 3]); return out; })();
 
-// 34 tournament pairs: the 34 variants on a random ring, oriented i -> i+1, so every variant appears twice, once on
-// each side (3 times each would need 51 pairs and 62 questions). 8 mode questions: 8 of the 17 designs, drawn at random,
-// night against light on one screen, night on the left in 4 of them. 3 repeats of tournament pairs (sides swapped,
-// another screen) for consistency. Only the tournament is scored; the mode block is scored separately.
-// 45 questions, 14 screen types, each 3 or 4 times.
+// Main block: 26 sets of 4 variants on one screen type, best and worst. Every variant is shown 3 times, plus one night and
+// one light variant drawn at random for a 4th showing (104 places). Each set has 2 night and 2 light variants, never a
+// design's night and light together, and no two variants meet twice. Variants with the most showings left go first.
+function buildSets() {
+  const night = DESIGNS.slice(), light = DESIGNS.map((d) => d + 'L'), left = {};
+  DIRS.forEach((v) => (left[v] = PER));
+  left[shuffle(night)[0]]++; left[shuffle(light)[0]]++;
+  const met = new Set(), sets = [];
+  for (let i = 0; i < SETS; i++) {
+    const set = [];
+    for (const pool of [night, light]) for (let k = 0; k < 2; k++) {
+      const cand = shuffle(pool).filter((v) => left[v] > 0 && !set.some((u) => designOf(u) === designOf(v) || met.has(pairKey(u, v))));
+      if (!cand.length) return null;
+      const top = Math.max(...cand.map((v) => left[v])), v = cand.find((x) => left[x] === top);
+      set.push(v); left[v]--;
+    }
+    for (let a = 0; a < 4; a++) for (let b = a + 1; b < 4; b++) met.add(pairKey(set[a], set[b]));
+    sets.push(set);
+  }
+  return sets;
+}
+// Grid positions: every variant should sit in a different slot each time it is shown. Start random, then re-place each
+// set with the order that clashes least with the variant's other showings, until no variant repeats a slot.
+function placeSets(sets) {
+  const pos = Object.fromEntries(DIRS.map((v) => [v, [0, 0, 0, 0]]));
+  sets.forEach((s, k) => { sets[k] = shuffle(s); sets[k].forEach((v, i) => pos[v][i]++); });
+  const clash = () => DIRS.reduce((a, v) => a + pos[v].reduce((b, c) => b + Math.max(0, c - 1), 0), 0);
+  for (let pass = 0; pass < 30 && clash() > 0; pass++) {
+    for (const k of shuffle(sets.map((_, i) => i))) {
+      const s = sets[k]; s.forEach((v, i) => pos[v][i]--);
+      let best = null, bc = Infinity;
+      for (const p of shuffle(PERMS)) { const c = p.reduce((a, j, i) => a + pos[s[j]][i], 0); if (c < bc) { bc = c; best = p; } }
+      sets[k] = best.map((j) => s[j]); sets[k].forEach((v, i) => pos[v][i]++);
+    }
+  }
+  return clash() === 0;
+}
+// 26 sets, 8 night against light pairs (8 of the 17 designs, night on the left in 4) and 2 repeated sets
+// (new order with every variant in another slot, another screen, at least 6 questions later). 36 questions, then the final.
 function tryBuild() {
-  const n = DIRS.length, v = shuffle(DIRS), main = [];
-  for (let i = 0; i < n; i++) for (const k of OFFSETS) main.push({ id: main.length, L: v[i], R: v[(i + k) % n], kind: 't', rep: null });
+  const sets = buildSets();
+  if (!sets || !placeSets(sets)) return null;
+  const main = sets.map((V, i) => ({ id: i, kind: 's', V, rep: null }));
   const sample = shuffle(DESIGNS).slice(0, MODE_N), nightLeft = new Set(shuffle(sample).slice(0, MODE_N / 2));
-  const mode = sample.map((d, i) => ({ id: 100 + i, L: nightLeft.has(d) ? d : d + 'L', R: nightLeft.has(d) ? d + 'L' : d, kind: 'm', rep: null }));
-  const used = new Set(), reps = [];
+  const mode = sample.map((d, i) => ({ id: 100 + i, kind: 'm', V: nightLeft.has(d) ? [d, d + 'L'] : [d + 'L', d], rep: null }));
+  const reps = [];
   for (const m of shuffle(main)) {
     if (reps.length === REPEATS) break;
-    if (used.has(m.L) || used.has(m.R)) continue;
-    used.add(m.L); used.add(m.R);
-    reps.push({ id: 200 + reps.length, L: m.R, R: m.L, kind: 'r', rep: m.id });
+    if (reps.some((r) => r.V.some((v) => m.V.includes(v)))) continue;
+    const p = shuffle(PERMS).find((q) => q.every((j, i) => j !== i));
+    reps.push({ id: 200 + reps.length, kind: 'r', V: p.map((j) => m.V[j]), rep: m.id });
   }
   const items = main.concat(mode, reps);
   const k = Math.floor(items.length / IDS.length);
   const pool = shuffle([].concat(...Array(k).fill(IDS), shuffle(IDS).slice(0, items.length - k * IDS.length)));
   items.forEach((it, i) => (it.s = pool[i]));
   for (const r of reps) if (r.s === main[r.rep].s) return null;
-  const seq = [], pos = {}; let left = items.slice();
-  while (left.length) {
-    const p = seq.length, a = seq[p - 1], b = seq[p - 2];
-    const ok = left.filter((it) => {
-      if (a && a.s === it.s) return false;
-      if (a && b && [it.L, it.R].some((d) => (a.L === d || a.R === d) && (b.L === d || b.R === d))) return false;
-      if (it.rep !== null && !(pos[it.rep] !== undefined && p - pos[it.rep] >= REPEAT_GAP)) return false;
-      return true;
-    });
+  // order: never the same screen twice in a row, no variant in two questions in a row, repeats 6 or more after the original
+  const seq = [], at = {}; let rest = items.slice();
+  while (rest.length) {
+    const p = seq.length, a = seq[p - 1];
+    const ok = rest.filter((it) => (!a || (a.s !== it.s && !it.V.some((v) => a.V.includes(v)))) && (it.rep === null || (at[it.rep] !== undefined && p - at[it.rep] >= REPEAT_GAP)));
     if (!ok.length) return null;
     const it = ok[Math.floor(Math.random() * ok.length)];
-    pos[it.id] = p; seq.push(it); left = left.filter((x) => x !== it);
+    at[it.id] = p; seq.push(it); rest = rest.filter((x) => x !== it);
   }
-  return seq.map((it) => ({ id: it.id, L: it.L, R: it.R, s: it.s, kind: it.kind, rep: it.rep, pick: null, ms: null }));
+  return seq.map((it) => ({ id: it.id, kind: it.kind, V: it.V, s: it.s, rep: it.rep, best: null, worst: null, eq: false, ms1: null, ms2: null }));
 }
 function buildQuestions() { for (;;) { const q = tryBuild(); if (q) return q; } }
 
-let Q = [], cur = 0, name = '', winner = null, scores = {}, happy = null, alt = null, shownAt = 0, ready = false, breaksDone = new Set(), breakTimer = null;
+let Q = [], cur = 0, name = '', winner = null, finalists = [], fpick = null, fms = null, fShown = 0, stats = {}, happy = null, alt = null, shownAt = 0, ready = false, breaksDone = new Set(), breakTimer = null;
+const TOTAL = () => Q.length + 1;
 const cache = {};
 function preload(src) { if (!cache[src]) { const i = new Image(); i.src = src; cache[src] = i.decode().catch(() => {}); } return cache[src]; }
 
@@ -187,124 +270,204 @@ $('go').onclick = () => {
   const letters = shuffle('ABCDEFGHIJKLMNOPQ'.split(''));
   LETTER = Object.fromEntries(DESIGNS.map((d, i) => [d, letters[i]]));
   Q = buildQuestions(); cur = 0; breaksDone = new Set();
-  Q.forEach((q) => { preload(img(q.L, q.s)); preload(img(q.R, q.s)); });
+  Q.forEach((q) => q.V.forEach((v) => preload(img(v, q.s))));
+  DIRS.forEach((v) => preload(img(v, 'home')));
   show('quiz'); renderQ();
 };
-function show(id) { document.querySelectorAll('main > .view').forEach((v) => v.classList.toggle('on', v.id === id)); window.scrollTo(0, 0); }
-// Both images are decoded first, then shown together; the response time starts when they appear.
+function show(id) {
+  document.querySelectorAll('main > .view').forEach((v) => v.classList.toggle('on', v.id === id));
+  $('main').classList.toggle('wide', id === 'quiz' || id === 'final');
+  window.scrollTo(0, 0);
+}
+const cellHtml = (v, s, i, extra) => '<div class="cell" role="button" tabindex="0" data-i="' + i + '"><img alt="Design ' + (i + 1) + ' of 4" src="' + img(v, s) + '"><button class="zoom" type="button" aria-label="Enlarge design ' + (i + 1) + '">&#x2922;</button>' + (extra || '') + '<span class="mark"></span></div>';
+// Each question is hidden until all its images are decoded, then shown at once; the time starts when it appears.
 function renderQ() {
-  const q = Q[cur], n = cur;
-  ready = false; $('pair').classList.add('wait');
-  $('count').textContent = 'Question ' + (cur + 1) + ' of ' + Q.length;
-  $('prog').style.width = (cur / Q.length * 100) + '%';
-  $('qtext').textContent = SNAME[q.s] + ' screen: which do you prefer?';
+  const q = Q[cur], n = cur, isSet = q.kind !== 'm';
+  ready = false;
+  $('count').textContent = 'Question ' + (cur + 1) + ' of ' + TOTAL();
+  $('prog').style.width = (cur / TOTAL() * 100) + '%';
   $('prev').style.visibility = cur ? 'visible' : 'hidden';
-  Promise.all([preload(img(q.L, q.s)), preload(img(q.R, q.s))]).then(() => {
+  $('setBox').style.display = isSet ? '' : 'none'; $('pairBox').style.display = isSet ? 'none' : '';
+  $('qtext').textContent = SNAME[q.s] + ' screen: ' + (isSet ? 'which do you like most, and which least?' : 'which do you prefer?');
+  const box = isSet ? $('grid') : $('pair'); box.classList.add('wait');
+  Promise.all(q.V.map((v) => preload(img(v, q.s)))).then(() => {
     if (n !== cur) return;
-    $('imgL').src = img(q.L, q.s); $('imgR').src = img(q.R, q.s);
-    return Promise.all([$('imgL').decode(), $('imgR').decode()]).catch(() => {}).then(() => {
+    let imgs;
+    if (isSet) {
+      $('grid').innerHTML = q.V.map((v, i) => cellHtml(v, q.s, i)).join('');
+      $('grid').querySelectorAll('.cell').forEach((c) => {
+        c.onclick = (e) => { if (e.target.classList.contains('zoom')) { e.stopPropagation(); zoom(c.querySelector('img').src); return; } tapCell(+c.dataset.i); };
+        c.onkeydown = (e) => { if (e.target === c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); tapCell(+c.dataset.i); } };
+      });
+      imgs = [...$('grid').querySelectorAll('img')];
+      paintMarks();
+    } else { $('imgL').src = img(q.V[0], q.s); $('imgR').src = img(q.V[1], q.s); imgs = [$('imgL'), $('imgR')]; }
+    return Promise.all(imgs.map((i) => i.decode())).catch(() => {}).then(() => {
       if (n !== cur) return;
-      requestAnimationFrame(() => { $('pair').classList.remove('wait'); shownAt = performance.now(); ready = true; });
+      requestAnimationFrame(() => { box.classList.remove('wait'); shownAt = performance.now(); ready = true; });
     });
   });
 }
-function answer(p) {
+// First tap marks "Like most", the next "Like least". Tapping a marked design clears it, so both can be changed before Next.
+function tapCell(i) {
   if (!ready) return;
-  Q[cur].pick = p; Q[cur].ms = Math.round(performance.now() - shownAt);
+  const q = Q[cur], v = q.V[i];
+  if (q.ms1 === null) q.ms1 = Math.round(performance.now() - shownAt);
+  q.eq = false;
+  if (q.best === v) q.best = null;
+  else if (q.worst === v) q.worst = null;
+  else if (!q.best) q.best = v;
+  else q.worst = v;
+  paintMarks();
+}
+function paintMarks() {
+  const q = Q[cur];
+  $('grid').querySelectorAll('.cell').forEach((c) => {
+    const v = q.V[+c.dataset.i];
+    c.classList.toggle('best', v === q.best); c.classList.toggle('worst', v === q.worst);
+    c.querySelector('.mark').textContent = v === q.best ? 'Like most' : v === q.worst ? 'Like least' : '';
+  });
+  $('hint').textContent = !q.best ? 'Tap the one you like most.' : !q.worst ? 'Now tap the one you like least.' : 'Tap Next, or tap a design again to change it.';
+  $('next').disabled = !(q.best && q.worst);
+}
+function advance() {
   cur++;
   if (cur < Q.length && cur % BREAK_EVERY === 0 && !breaksDone.has(cur)) return startBreak();
-  if (cur < Q.length) renderQ(); else finish();
+  if (cur < Q.length) renderQ(); else startFinal();
+}
+$('next').onclick = () => { const q = Q[cur]; if (!ready || !(q.best && q.worst)) return; q.ms2 = Math.round(performance.now() - shownAt); advance(); };
+$('eq4').onclick = () => { if (!ready) return; const q = Q[cur], t = Math.round(performance.now() - shownAt); if (q.ms1 === null) q.ms1 = t; q.ms2 = t; q.best = q.worst = null; q.eq = true; advance(); };
+function answerPair(side) {
+  if (!ready) return;
+  const q = Q[cur]; q.ms1 = q.ms2 = Math.round(performance.now() - shownAt);
+  if (side === '=') { q.eq = true; q.best = q.worst = null; } else { q.eq = false; q.best = side === 'L' ? q.V[0] : q.V[1]; q.worst = side === 'L' ? q.V[1] : q.V[0]; }
+  advance();
 }
 function startBreak() {
   breaksDone.add(cur); let left = BREAK_S;
-  $('pauseDone').textContent = cur; $('pauseLeft').textContent = Q.length - cur; show('pause');
+  $('pauseDone').textContent = cur; $('pauseLeft').textContent = TOTAL() - cur; show('pause');
   const tick = () => { $('pauseCount').textContent = left; if (left-- <= 0) endBreak(); };
   tick(); breakTimer = setInterval(tick, 1000);
 }
 function endBreak() { clearInterval(breakTimer); show('quiz'); renderQ(); }
 $('pauseGo').onclick = endBreak;
-$('L').onclick = (e) => { if (!e.target.classList.contains('zoom')) answer('L'); };
-$('R').onclick = (e) => { if (!e.target.classList.contains('zoom')) answer('R'); };
-$('L').onkeydown = (e) => { if (e.target.id === 'L' && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); answer('L'); } };
-$('R').onkeydown = (e) => { if (e.target.id === 'R' && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); answer('R'); } };
-$('eq').onclick = () => answer('=');
+$('L').onclick = (e) => { if (!e.target.classList.contains('zoom')) answerPair('L'); };
+$('R').onclick = (e) => { if (!e.target.classList.contains('zoom')) answerPair('R'); };
+['L', 'R'].forEach((side) => ($(side).onkeydown = (e) => { if (e.target.id === side && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); answerPair(side); } }));
+$('eq').onclick = () => answerPair('=');
 $('prev').onclick = () => { if (cur > 0) { cur--; renderQ(); } };
-document.querySelectorAll('.zoom').forEach((b) => b.onclick = (e) => { e.stopPropagation(); zoom($('img' + b.dataset.side).src); });
+document.querySelectorAll('.pair .zoom').forEach((b) => b.onclick = (e) => { e.stopPropagation(); zoom($('img' + b.dataset.side).src); });
 function zoom(src) { $('lb').querySelector('img').src = src; $('lb').classList.add('on'); }
 $('lb').onclick = () => $('lb').classList.remove('on');
 
-const tourQ = () => Q.filter((q) => q.kind === 't');
-const chosen = (q) => (q.pick === '=' ? '=' : q.pick === 'L' ? q.L : q.R);
-// Winner: most points over the 34 tournament pairs (win 1, no preference 0.5 each). Tie: head to head points among the tied variants, then random.
-function computeWinner() {
-  scores = Object.fromEntries(DIRS.map((d) => [d, 0]));
-  const add = (q, sc, set) => {
-    if (set && !(set.has(q.L) && set.has(q.R))) return;
-    if (q.pick === '=') { sc[q.L] += 0.5; sc[q.R] += 0.5; } else sc[chosen(q)] += 1;
-  };
-  tourQ().forEach((q) => add(q, scores));
-  const top = Math.max(...DIRS.map((d) => scores[d]));
-  let tied = DIRS.filter((d) => scores[d] === top);
-  if (tied.length > 1) {
-    const set = new Set(tied), h = Object.fromEntries(tied.map((d) => [d, 0]));
-    tourQ().forEach((q) => add(q, h, set));
-    const hm = Math.max(...tied.map((d) => h[d]));
-    tied = tied.filter((d) => h[d] === hm);
+// Scores from the 26 sets only (repeats and night against light pairs are not scored):
+// (times liked most minus times liked least) / times shown. Implied wins: the most liked beats the other 3, and the
+// 2 in the middle beat the least liked.
+function computeStats() {
+  const st = Object.fromEntries(DIRS.map((v) => [v, { best: 0, worst: 0, shown: 0 }])), beat = {};
+  for (const q of Q.filter((x) => x.kind === 's')) {
+    q.V.forEach((v) => st[v].shown++);
+    if (q.eq || !q.best) continue;
+    st[q.best].best++; st[q.worst].worst++;
+    const mid = q.V.filter((v) => v !== q.best && v !== q.worst);
+    q.V.filter((v) => v !== q.best).forEach((v) => (beat[q.best + '>' + v] = (beat[q.best + '>' + v] || 0) + 1));
+    mid.forEach((v) => (beat[v + '>' + q.worst] = (beat[v + '>' + q.worst] || 0) + 1));
   }
-  return tied[Math.floor(Math.random() * tied.length)];
+  DIRS.forEach((v) => (st[v].score = st[v].shown ? (st[v].best - st[v].worst) / st[v].shown : 0));
+  return { st, beat };
 }
+// Ranking: score; a tie is broken by implied wins among the tied variants, then at random.
+function ranking() {
+  const { st, beat } = computeStats();
+  const order = shuffle(DIRS).sort((a, b) => st[b].score - st[a].score);
+  const out = [];
+  for (let i = 0; i < order.length;) {
+    let j = i; while (j < order.length && st[order[j]].score === st[order[i]].score) j++;
+    const g = order.slice(i, j), w = Object.fromEntries(g.map((v) => [v, g.reduce((a, u) => a + (beat[v + '>' + u] || 0), 0)]));
+    out.push(...g.sort((a, b) => w[b] - w[a])); i = j;
+  }
+  return { order: out, st };
+}
+function startFinal() {
+  const r = ranking(); stats = r.st;
+  finalists = shuffle(r.order.slice(0, 4)); fpick = null; fms = null;
+  $('fcount').textContent = 'Question ' + TOTAL() + ' of ' + TOTAL();
+  $('fprog').style.width = ((TOTAL() - 1) / TOTAL() * 100) + '%';
+  $('fgrid').innerHTML = finalists.map((v, i) => cellHtml(v, 'home', i, '<button class="all" type="button">All screens</button>')).join('');
+  $('fgrid').querySelectorAll('.cell').forEach((c) => {
+    const v = finalists[+c.dataset.i];
+    c.onclick = (e) => {
+      if (e.target.classList.contains('zoom')) { e.stopPropagation(); zoom(c.querySelector('img').src); return; }
+      if (e.target.classList.contains('all')) { e.stopPropagation(); openGallery(v, +c.dataset.i); return; }
+      pickFinal(+c.dataset.i);
+    };
+    c.onkeydown = (e) => { if (e.target === c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pickFinal(+c.dataset.i); } };
+  });
+  paintFinal(); show('final'); fShown = performance.now();
+}
+function pickFinal(i) { fpick = finalists[i]; if (fms === null) fms = Math.round(performance.now() - fShown); paintFinal(); }
+function paintFinal() {
+  $('fgrid').querySelectorAll('.cell').forEach((c) => { const on = finalists[+c.dataset.i] === fpick; c.classList.toggle('sel', on); c.querySelector('.mark').textContent = on ? 'My choice' : ''; });
+  $('choose').disabled = !fpick;
+}
+function openGallery(v, i) {
+  $('galTitle').textContent = 'Design ' + (i + 1) + ' of 4: all screens';
+  $('galList').innerHTML = SCREENS.map(([s, n]) => '<figure><img loading="lazy" src="' + img(v, s) + '" alt="' + n + '"><figcaption>' + n + '</figcaption></figure>').join('');
+  $('galBox').classList.add('on');
+}
+$('galClose').onclick = () => $('galBox').classList.remove('on');
+$('choose').onclick = () => { if (!fpick) return; winner = fpick; finish(); };
+
 function consistency() {
   const reps = Q.filter((q) => q.kind === 'r');
-  const agree = reps.filter((r) => chosen(r) === chosen(Q.find((q) => q.id === r.rep))).length;
-  return agree + '/' + reps.length;
+  const same = (a, b) => (a.eq && b.eq) || (!a.eq && !b.eq && a.best === b.best);
+  return reps.filter((r) => same(r, Q.find((q) => q.id === r.rep))).length + '/' + reps.length;
 }
-// Mode block: how often the light version was chosen when the same design was shown night against light.
 function modeLean() {
   const m = Q.filter((q) => q.kind === 'm');
-  const light = m.filter((q) => q.pick !== '=' && isLight(chosen(q))).length, eq = m.filter((q) => q.pick === '=').length;
+  const light = m.filter((q) => !q.eq && isLight(q.best)).length, eq = m.filter((q) => q.eq).length;
   return { light, night: m.length - light - eq, eq, n: m.length };
 }
-const perVariant = OFFSETS.length * 2;
 function leanText() {
-  const l = modeLean(), w = Q.find((q) => q.kind === 'm' && designOf(q.L) === designOf(winner));
+  const l = modeLean(), w = Q.find((q) => q.kind === 'm' && designOf(q.V[0]) === designOf(winner));
   let t = 'Night or light: when the same design was shown both ways, you chose light ' + l.light + ' times, night ' + l.night + ' times' + (l.eq ? ' and had no preference ' + l.eq + ' times' : '') + '.';
-  if (w) t += ' For Design ' + LETTER[designOf(winner)] + ' you chose ' + (w.pick === '=' ? 'no preference' : isLight(chosen(w)) ? 'light' : 'night') + '.';
+  if (w) t += ' For Design ' + LETTER[designOf(winner)] + ' you chose ' + (w.eq ? 'no preference' : isLight(w.best) ? 'light' : 'night') + '.';
   return t;
 }
+const statText = (v) => 'liked most ' + stats[v].best + ', least ' + stats[v].worst + ' of ' + stats[v].shown;
 function finish() {
-  winner = computeWinner(); happy = null; alt = null;
-  $('prog').style.width = '100%';
-  $('winTitle').textContent = 'Your winning design: ' + vname(winner);
-  $('winSub').textContent = 'It won ' + fmt(scores[winner]) + ' of its ' + perVariant + ' comparisons. Here are all its screens.';
+  happy = null; alt = null;
+  const order = ranking().order.filter((v) => v !== winner);
+  const others = finalists.filter((v) => v !== winner), rest = order.filter((v) => !finalists.includes(v));
+  $('winTitle').textContent = 'Your choice: ' + vname(winner);
+  $('winSub').textContent = 'You picked it from your top four (' + statText(winner) + '). Here are all its screens.';
   $('lean').textContent = leanText();
   $('gallery').innerHTML = SCREENS.map(([s, n]) => '<figure><img loading="lazy" src="' + img(winner, s) + '" alt="' + vname(winner) + ', ' + n + '"><figcaption>' + n + '</figcaption></figure>').join('');
-  const others = DIRS.filter((d) => d !== winner).sort((a, b) => scores[b] - scores[a] || vname(a).localeCompare(vname(b)));
-  const card = (d) => '<div class="card"><h3>' + vname(d) + ' <small>' + fmt(scores[d]) + ' of ' + perVariant + ' wins</small></h3><div class="thumbs">' +
+  const card = (d) => '<div class="card"><h3>' + vname(d) + ' <small>' + statText(d) + '</small></h3><div class="thumbs">' +
     SCREENS.map(([s, n]) => '<img loading="lazy" src="' + img(d, s) + '" alt="' + vname(d) + ', ' + n + '">').join('') + '</div></div>';
-  // top 3: the winner above, then the next two by score; the rest stay collapsed until opened
-  $('next').innerHTML = others.slice(0, 2).map(card).join('');
-  $('others').innerHTML = others.slice(2).map(card).join('');
-  $('restSum').textContent = 'All other designs (' + (others.length - 2) + ')';
+  $('next3').innerHTML = others.map(card).join('');
+  $('others').innerHTML = rest.map(card).join('');
+  $('restSum').textContent = 'All other designs (' + rest.length + ')';
   $('result').querySelector('details.rest').open = false;
-  ['next', 'others'].forEach((id) => $(id).querySelectorAll('img').forEach((i) => i.onclick = () => zoom(i.src)));
-  $('picks').innerHTML = others.slice().sort((a, b) => vname(a).localeCompare(vname(b))).map((d) => '<button class="pick" type="button" data-d="' + d + '"><img loading="lazy" src="' + img(d, 'home') + '" alt=""><span>' + vname(d).replace('Design ', '') + '</span></button>').join('');
+  ['next3', 'others'].forEach((id) => $(id).querySelectorAll('img').forEach((i) => i.onclick = () => zoom(i.src)));
+  $('picks').innerHTML = DIRS.filter((d) => d !== winner).sort((a, b) => vname(a).localeCompare(vname(b))).map((d) => '<button class="pick" type="button" data-d="' + d + '"><img loading="lazy" src="' + img(d, 'home') + '" alt=""><span>' + vname(d).replace('Design ', '') + '</span></button>').join('');
   $('picks').querySelectorAll('.pick').forEach((b) => b.onclick = () => { alt = b.dataset.d; $('picks').querySelectorAll('.pick').forEach((x) => x.classList.toggle('sel', x === b)); update(); });
   ['yes', 'no'].forEach((id) => $(id).classList.remove('sel'));
   $('noBox').classList.remove('on'); $('shareBox').classList.remove('on'); $('why').value = '';
   show('result');
 }
-const fmt = (n) => (n % 1 ? String(n).replace('.5', ' and a half') : String(n));
 $('yes').onclick = () => { happy = 'Y'; alt = null; $('yes').classList.add('sel'); $('no').classList.remove('sel'); $('noBox').classList.remove('on'); update(); };
 $('no').onclick = () => { happy = 'N'; $('no').classList.add('sel'); $('yes').classList.remove('sel'); $('noBox').classList.add('on'); update(); };
 $('why').oninput = () => update();
-// Each answer: screen/left code/right code/pick (L, R or E for no preference)/milliseconds, plus /m on a night against light
-// question and /r on a repeat question. Codes ending in L are light versions.
+// Each answer: screen/variants in position order (dot separated)/most liked/least liked/ms to first tap.ms to Next,
+// - for no preference (E is a design code), plus /r on a repeated set and /m on a night against light pair (there the pick is "most liked").
+// final: the 4 finalists in position order/the one chosen/ms. Codes ending in L are light versions.
 function answerString() {
-  const items = Q.map((q) => [q.s, q.L, q.R, q.pick === '=' ? 'E' : q.pick, q.ms].join('/') + (q.kind === 'm' ? '/m' : q.kind === 'r' ? '/r' : '')).join(',');
-  const fast = Q.filter((q) => q.ms < FAST_MS).length, l = modeLean();
+  const items = Q.map((q) => [q.s, q.V.join('.'), q.eq ? '-' : q.best, q.eq ? '-' : q.worst, q.kind === 'm' ? q.ms1 : q.ms1 + '.' + q.ms2].join('/') + (q.kind === 'm' ? '/m' : q.kind === 'r' ? '/r' : '')).join(',');
+  const fast = Q.filter((q) => q.ms1 < FAST_MS).length, l = modeLean();
   const map = DESIGNS.map((d) => LETTER[d] + '=' + d).sort().join('.');
   const why = $('why').value.replace(/[|\n\r]/g, ' ').trim();
-  return [VERSION, name, items, 'win:' + winner, 'happy:' + happy, 'alt:' + (happy === 'N' && alt ? alt : '-'), 'cons:' + consistency(), 'mode:L' + l.light + '.N' + l.night + '.E' + l.eq, 'fast:' + fast, 'map:' + map, 'note:' + (happy === 'N' ? why : '')].join('|');
+  return [VERSION, name, items, 'final:' + finalists.join('.') + '/' + winner + '/' + fms, 'win:' + winner, 'happy:' + happy, 'alt:' + (happy === 'N' && alt ? alt : '-'), 'cons:' + consistency(), 'mode:L' + l.light + '.N' + l.night + '.E' + l.eq, 'fast:' + fast, 'map:' + map, 'note:' + (happy === 'N' ? why : '')].join('|');
 }
 function update() {
   const ok = happy === 'Y' || (happy === 'N' && alt);
