@@ -161,10 +161,12 @@ main.wide{max-width:1120px}
 
     <div id="shareBox" class="view">
       <h2>Last step: send your answers</h2>
-      <p>Please send your answers back so they count. WhatsApp opens with the message ready: choose Marios and press send.</p>
-      <a class="btn wa" id="wa" href="#" target="_blank" rel="noopener">Send my answers on WhatsApp</a>
-      <button class="btn sec" id="copy" type="button">Copy answers</button>
-      <p class="note" id="copied"></p>
+      <p>Please send your answers back to Marios so they count. Use whatever is easiest for you: a text message, WhatsApp, Messenger, Instagram, Viber, email or any other app.</p>
+      <button class="btn" id="share" type="button">Share my answers</button>
+      <button class="btn sec" id="copy" type="button">Copy answers to paste anywhere</button>
+      <a class="btn sec" id="wa" href="#" target="_blank" rel="noopener">Open WhatsApp</a>
+      <a class="btn sec" id="mail" href="#">Open email</a>
+      <p class="note" id="copied" role="status"></p>
       <details><summary class="note">Show the answer text</summary><pre id="raw"></pre></details>
     </div>
   </section>
@@ -477,14 +479,21 @@ function update() {
   if (!ok) return;
   const s = answerString();
   $('raw').textContent = s;
-  $('wa').href = 'https://wa.me/?text=' + encodeURIComponent('My MammoCheck design survey answers:\n' + s);
+  $('wa').href = 'https://wa.me/?text=' + encodeURIComponent(MSG + s);
+  $('mail').href = 'mailto:?subject=' + encodeURIComponent('My MammoCheck design survey answers') + '&body=' + encodeURIComponent(MSG + s);
 }
+const MSG = 'My MammoCheck design survey answers:\n';
+// system share sheet (Messages, WhatsApp, Instagram, mail...) where the browser has one; otherwise copy
+if (!navigator.share) $('share').style.display = 'none';
+$('share').onclick = async () => {
+  try { await navigator.share({ text: MSG + answerString() }); $('copied').textContent = 'Thank you. If it did not send, use Copy and paste it in a message to Marios.'; } catch (e) { if (e.name !== 'AbortError') $('copy').click(); }
+};
 $('copy').onclick = async () => {
-  const s = answerString();
+  const s = MSG + answerString();
   try { await navigator.clipboard.writeText(s); } catch (e) {
     const t = document.createElement('textarea'); t.value = s; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove();
   }
-  $('copied').textContent = 'Copied. Paste it in a message to Marios.';
+  $('copied').textContent = 'Copied. Paste it in any message to Marios: text, social media or email.';
 };
 </script>
 </body>
