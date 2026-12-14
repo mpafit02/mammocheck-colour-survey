@@ -161,7 +161,9 @@ main.wide{max-width:1120px}
 
     <div id="shareBox" class="view">
       <h2>Last step: send your answers</h2>
-      <p>Please send your answers back to Marios so they count. Use whatever is easiest for you: a text message, WhatsApp, Messenger, Instagram, Viber, email or any other app.</p>
+      <p id="sendIntro">Please send your answers back to Marios so they count. Use whatever is easiest for you: a text message, WhatsApp, Messenger, Instagram, Viber, email or any other app.</p>
+      <button class="btn" id="send" type="button" style="display:none">Send my answers</button>
+      <p class="note" id="sent" role="status"></p>
       <button class="btn" id="share" type="button">Share my answers</button>
       <button class="btn sec" id="copy" type="button">Copy answers to paste anywhere</button>
       <a class="btn sec" id="wa" href="#" target="_blank" rel="noopener">Open WhatsApp</a>
@@ -483,6 +485,26 @@ function update() {
   $('mail').href = 'mailto:?subject=' + encodeURIComponent('My MammoCheck design survey answers') + '&body=' + encodeURIComponent(MSG + s);
 }
 const MSG = 'My MammoCheck design survey answers:\n';
+// Online collection: Google Apps Script web app that appends each answer to a Google Sheet (see admin/collect/).
+// Empty = off; the share buttons below always stay as a fallback.
+const SUBMIT_URL = '';
+if (SUBMIT_URL) {
+  $('send').style.display = '';
+  $('share').classList.add('sec');
+  $('sendIntro').textContent = 'Please send your answers so they count. One tap sends them to Marios. If that does not work, share them by message instead.';
+}
+let sentOnce = false;
+$('send').onclick = async () => {
+  if (sentOnce) { $('sent').textContent = 'Already sent. Thank you!'; return; }
+  $('send').disabled = true; $('sent').textContent = 'Sending...';
+  try {
+    // text/plain avoids a CORS preflight; no-cors means the reply cannot be read, so success is assumed once the request leaves
+    await fetch(SUBMIT_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: answerString() });
+    sentOnce = true; $('sent').textContent = 'Sent. Thank you! You can close this page.';
+  } catch (e) {
+    $('send').disabled = false; $('sent').textContent = 'Could not send. Please use Share or Copy below instead.';
+  }
+};
 // system share sheet (Messages, WhatsApp, Instagram, mail...) where the browser has one; otherwise copy
 if (!navigator.share) $('share').style.display = 'none';
 $('share').onclick = async () => {
