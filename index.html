@@ -483,28 +483,39 @@ function update() {
   $('raw').textContent = s;
   $('wa').href = 'https://wa.me/?text=' + encodeURIComponent(MSG + s);
   $('mail').href = 'mailto:?subject=' + encodeURIComponent('My MammoCheck design survey answers') + '&body=' + encodeURIComponent(MSG + s);
+  // send automatically, a moment after the last change so a typed reason arrives complete
+  if (AUTO) { clearTimeout(autoTimer); autoTimer = setTimeout(autoSend, 2500); }
 }
 const MSG = 'My MammoCheck design survey answers:\n';
 // Online collection: Google Apps Script web app that appends each answer to a Google Sheet (see admin/collect/).
 // Empty = off; the share buttons below always stay as a fallback.
 const SUBMIT_URL = 'https://script.google.com/macros/s/AKfycbz9QWfnfEGeI9Dh0ITfEyEH1daswFkhtt85-8FJLBzCtIxRAaXhbRfeY9zIQu6Nvrfj/exec';
-if (SUBMIT_URL) {
-  $('send').style.display = '';
+// Automatic only on the published site (https), so local tests and file previews never write to the Sheet.
+const AUTO = !!SUBMIT_URL && location.protocol === 'https:';
+let autoTimer = 0, lastSent = '';
+if (AUTO) {
   $('share').classList.add('sec');
-  $('sendIntro').textContent = 'Please send your answers so they count. One tap sends them to Marios. If that does not work, share them by message instead.';
+  $('shareBox').querySelector('h2').textContent = 'Your answers are sent';
+  $('sendIntro').textContent = 'Your answers go to Marios automatically, nothing else to do. If you see an error below, share them by message instead.';
 }
-let sentOnce = false;
-$('send').onclick = async () => {
-  if (sentOnce) { $('sent').textContent = 'Already sent. Thank you!'; return; }
-  $('send').disabled = true; $('sent').textContent = 'Sending...';
+// A changed answer (Yes to No, a new reason) is sent again as a new row: the latest row per person counts.
+async function autoSend() {
+  autoTimer = 0;
+  const s = answerString();
+  if (s === lastSent) return;
+  lastSent = s; $('send').style.display = 'none'; $('sent').textContent = 'Sending your answers...';
   try {
     // text/plain avoids a CORS preflight; no-cors means the reply cannot be read, so success is assumed once the request leaves
-    await fetch(SUBMIT_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: answerString() });
-    sentOnce = true; $('sent').textContent = 'Sent. Thank you! You can close this page.';
+    await fetch(SUBMIT_URL, { method: 'POST', mode: 'no-cors', keepalive: true, headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: s });
+    $('sent').textContent = 'Sent. Thank you! You can close this page.';
   } catch (e) {
-    $('send').disabled = false; $('sent').textContent = 'Could not send. Please use Share or Copy below instead.';
+    lastSent = ''; $('send').style.display = ''; $('send').textContent = 'Try sending again';
+    $('sent').textContent = 'Could not send. Tap "Try sending again", or use Share or Copy below.';
   }
-};
+}
+$('send').onclick = autoSend;
+// page closed before the short wait ended: send what is there
+addEventListener('pagehide', () => { if (autoTimer) { clearTimeout(autoTimer); autoTimer = 0; const s = answerString(); if (s !== lastSent) { lastSent = s; navigator.sendBeacon(SUBMIT_URL, new Blob([s], { type: 'text/plain;charset=utf-8' })); } } });
 // system share sheet (Messages, WhatsApp, Instagram, mail...) where the browser has one; otherwise copy
 if (!navigator.share) $('share').style.display = 'none';
 $('share').onclick = async () => {
